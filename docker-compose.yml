@@ -27,9 +27,33 @@ services:
       CLICKHOUSE_DB: ${CLICKHOUSE_DB}
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      KAFKA_BROKER: kafka:29092
+      KAFKA_TOPIC_RAW: ${KAFKA_TOPIC_RAW}
+      KAFKA_TOPIC_KPI: ${KAFKA_TOPIC_KPI}
+      KAFKA_TOPIC_DECISION: ${KAFKA_TOPIC_DECISION}
+      KAFKA_TOPIC_APPLIED: ${KAFKA_TOPIC_APPLIED}
     volumes:
       - ./infra/clickhouse/init:/docker-entrypoint-initdb.d
       - clickhouse-data:/var/lib/clickhouse
+    depends_on:
+      - kafka
+
+  spark-kpi:
+    build: ./spark
+    container_name: spark-kpi
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      KAFKA_TOPIC_RAW: ${KAFKA_TOPIC_RAW}
+      KAFKA_TOPIC_KPI: ${KAFKA_TOPIC_KPI}
+      KPI_WINDOW: ${KPI_WINDOW}
+      KPI_SLIDE: ${KPI_SLIDE}
+      KPI_WATERMARK: ${KPI_WATERMARK}
+      KPI_CONSOLE: ${KPI_CONSOLE}
+    volumes:
+      - spark-ivy:/opt/ivy
+    depends_on:
+      - kafka
+    restart: unless-stopped
 
   grafana:
     image: grafana/grafana:11.4.0
@@ -39,8 +63,15 @@ services:
     environment:
       GF_INSTALL_PLUGINS: grafana-clickhouse-datasource
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards
     depends_on:
       - clickhouse
 
 volumes:
   clickhouse-data:
+  spark-ivy:
