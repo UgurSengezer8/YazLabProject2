@@ -1,0 +1,374 @@
+{
+  "uid": "adaptif-trafik",
+  "title": "Adaptif Trafik Sinyal",
+  "tags": [
+    "trafik"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "run_id",
+        "label": "Koşu (run_id)",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": "SELECT run_id FROM raw GROUP BY run_id ORDER BY max(ingest_ts) DESC",
+        "definition": "SELECT run_id FROM raw GROUP BY run_id ORDER BY max(ingest_ts) DESC",
+        "refresh": 2,
+        "sort": 0,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Anlık kuyruk uzunluğu (araç)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT toStartOfSecond(fromUnixTimestamp64Milli(wall_ts_ms)) AS time, tls_id, avg(queue_len) AS kuyruk\nFROM raw WHERE run_id = '${run_id}' AND $__timeFilter(ingest_ts)\nGROUP BY time, tls_id ORDER BY time",
+          "format": 0,
+          "queryType": "timeseries"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "title": "Anlık bekleme süresi",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT toStartOfSecond(fromUnixTimestamp64Milli(wall_ts_ms)) AS time, tls_id, avg(waiting_time_s) AS bekleme\nFROM raw WHERE run_id = '${run_id}' AND $__timeFilter(ingest_ts)\nGROUP BY time, tls_id ORDER BY time",
+          "format": 0,
+          "queryType": "timeseries"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "Son KPI penceresi (kavşak başına)",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT tls_id AS kavsak, argMax(window_end, window_end) AS pencere_sonu_sn,\n round(argMax(avg_queue, window_end), 2) AS ort_kuyruk, round(argMax(avg_wait_s, window_end), 2) AS ort_bekleme_s,\n round(argMax(avg_speed_ms, window_end), 2) AS ort_hiz_ms, round(argMax(avg_occupancy_pct, window_end), 2) AS ort_doluluk_pct\nFROM kpi WHERE run_id = '${run_id}' GROUP BY tls_id ORDER BY tls_id",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "Aktif plan",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT tls_id AS kavsak, argMax(program_id, applied_wall_ts_ms) AS aktif_plan,\n fromUnixTimestamp64Milli(max(applied_wall_ts_ms)) AS son_degisiklik, count() AS degisiklik_sayisi\nFROM applied WHERE run_id = '${run_id}' GROUP BY tls_id ORDER BY tls_id",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "title": "Plan değişikliği zaman çizelgesi",
+      "type": "state-timeline",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT fromUnixTimestamp64Milli(applied_wall_ts_ms) AS time, tls_id, program_id\nFROM applied WHERE run_id = '${run_id}' AND $__timeFilter(ingest_ts) ORDER BY time",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8
+      },
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "tls_id"
+            ],
+            "keepFields": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Kararlar (decision-service)",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT fromUnixTimestamp64Milli(decision_wall_ts_ms) AS zaman, tls_id AS kavsak, level AS seviye, program_id AS plan, reason AS neden\nFROM decision WHERE run_id = '${run_id}' ORDER BY decision_wall_ts_ms DESC LIMIT 50",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "Uçtan uca gecikme (applied - src)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT fromUnixTimestamp64Milli(applied_wall_ts_ms) AS time, tls_id, latency_ms\nFROM applied WHERE run_id = '${run_id}' AND $__timeFilter(ingest_ts) ORDER BY time",
+          "format": 0,
+          "queryType": "timeseries"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 6
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "title": "Gecikme özeti",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 31,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT round(avg(latency_ms)) AS ortalama, round(quantile(0.95)(latency_ms)) AS p95, max(latency_ms) AS maksimum\nFROM applied WHERE run_id = '${run_id}'",
+          "format": 1,
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 9,
+      "title": "Saniyede işlenen kayıt",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "refId": "A",
+          "editorType": "sql",
+          "rawSql": "SELECT toStartOfSecond(ingest_ts) AS time, 'raw' AS tablo, count() AS kayit FROM raw WHERE $__timeFilter(ingest_ts) GROUP BY time\nUNION ALL\nSELECT toStartOfSecond(ingest_ts) AS time, 'kpi' AS tablo, count() AS kayit FROM kpi WHERE $__timeFilter(ingest_ts) GROUP BY time\nORDER BY time",
+          "format": 0,
+          "queryType": "timeseries"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}
