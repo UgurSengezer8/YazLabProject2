@@ -158,7 +158,7 @@
           },
           "refId": "A",
           "editorType": "sql",
-          "rawSql": "SELECT tls_id AS kavsak, argMax(program_id, applied_wall_ts_ms) AS aktif_plan,\n fromUnixTimestamp64Milli(max(applied_wall_ts_ms)) AS son_degisiklik, count() AS degisiklik_sayisi\nFROM applied WHERE run_id = '${run_id}' GROUP BY tls_id ORDER BY tls_id",
+          "rawSql": "SELECT r.tls_id AS kavsak, r.mod AS mod, r.aktif_plan, r.sim_saniye, a.degisiklik_sayisi\nFROM (SELECT tls_id, argMax(mode, sim_time) AS mod, argMax(active_plan, sim_time) AS aktif_plan, max(sim_time) AS sim_saniye\n      FROM raw WHERE run_id = '${run_id}' GROUP BY tls_id) AS r\nLEFT JOIN (SELECT tls_id, count() AS degisiklik_sayisi FROM applied WHERE run_id = '${run_id}' GROUP BY tls_id) AS a USING tls_id\nORDER BY kavsak",
           "format": 1,
           "queryType": "table"
         }
