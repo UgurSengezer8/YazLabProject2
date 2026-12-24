@@ -1,23 +1,10 @@
-"""Seçilen kavşaklar için önceden tanımlı sinyal planlarını üretir.
-
-Her kavşak için ağdaki orijinal statik plandan yola çıkarak 5 plan yazılır:
-  fixed        : orijinal plan (sabit zamanlı kontrol, karşılaştırma tabanı)
-  main_medium  : ana yöne (K1->K3 hattı) biraz daha uzun yeşil
-  main_high    : ana yöne belirgin şekilde uzun yeşil
-  side_medium  : yan yola biraz daha uzun yeşil
-  side_high    : yan yola belirgin şekilde uzun yeşil
-Sarı ve tüm-kırmızı fazlar değiştirilmez. Oranlar config/control.json -> plans.
-
-Kullanım: python3 sumo/gen_tls_programs.py
-"""
 import sys
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from trafficlib import ROOT, load_control, corridor_info  # noqa: E402
-import sumolib  # noqa: E402
-
+from trafficlib import ROOT, load_control, corridor_info
+import sumolib
 
 def main():
     cfg = load_control()
@@ -47,7 +34,6 @@ def main():
     target = ROOT / cfg["sim"]["tls_programs_file"]
     target.write_text("\n".join(out) + "\n")
     print(f"Yazıldı: {target.relative_to(ROOT)}")
-
 
 if __name__ == "__main__":
     main()

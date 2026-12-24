@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Tüm deneyleri çalıştırır: 3 senaryo x 3 seed x 2 mod = 18 koşu, ardından sonuçları özetler.
-# Önce: docker compose up -d  (Kafka, Spark, ClickHouse, Grafana) ve karar servisi çalışıyor olmalı.
-# Kullanım: bash scripts/run_experiments.sh            (hepsi)
-#           SCENARIOS="normal" SEEDS="1" bash scripts/run_experiments.sh   (bir kısmı)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=${PY:-python3}

@@ -1,25 +1,15 @@
-"""GELİŞTİRME İÇİN Spark yerine geçici KPI üretici.
-
-Spark işi hazır olmadan sumo-bridge ve decision-service'i uçtan uca test etmek için kullanılır.
-`traffic.raw`'u okur, her kavşak için `window_s` uzunluğunda ve `slide_s` kaymalı pencerelerde ortalama alır
-ve `traffic.kpi`'ye Spark ile aynı şemada yazar. Asıl teslimde bu işi Spark Structured Streaming yapar.
-
-Kullanım: python3 tools/kpi_stub.py
-"""
 import json
 import sys
 from collections import defaultdict, deque
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import trafficlib as tl  # noqa: E402
+import trafficlib as tl
 
 WINDOW_S, SLIDE_S = 30, 10
 
-
 def avg(rows, key):
     return round(sum(float(r.get(key, 0) or 0) for r in rows) / len(rows), 2)
-
 
 def main():
     from kafka import KafkaConsumer, KafkaProducer
@@ -48,7 +38,6 @@ def main():
                 "avg_speed_ms": avg(rows, "mean_speed_ms"), "avg_occupancy_pct": avg(rows, "occupancy_pct"),
                 "msg_count": len(rows), "max_src_wall_ts_ms": max(x["wall_ts_ms"] for x in rows),
             })
-
 
 if __name__ == "__main__":
     main()

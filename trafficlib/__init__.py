@@ -1,4 +1,3 @@
-"""Projedeki tüm scriptlerin kullandığı ortak yardımcılar (config okuma, SUMO yolu, Kafka ayarları)."""
 import json
 import os
 import sys
@@ -6,9 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-
 def _load_env_file():
-    """Repo kökündeki .env dosyasını (varsa) ortam değişkenlerine yükler. Var olan değişkenleri ezmez."""
     env_path = ROOT / ".env"
     if not env_path.exists():
         return
@@ -18,7 +15,6 @@ def _load_env_file():
             continue
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip())
-
 
 _load_env_file()
 
@@ -31,22 +27,17 @@ TOPIC_KPI = os.environ.get("KAFKA_TOPIC_KPI", "traffic.kpi")
 TOPIC_DECISION = os.environ.get("KAFKA_TOPIC_DECISION", "traffic.decision")
 TOPIC_APPLIED = os.environ.get("KAFKA_TOPIC_APPLIED", "traffic.applied")
 
-
 def load_control():
     with open(ROOT / "config" / "control.json") as f:
         return json.load(f)
 
-
 def load_intersections():
-    """{'K1': '<gerçek TLS id>', ...} döndürür."""
     with open(ROOT / "config" / "intersections.json") as f:
         return json.load(f)
-
 
 def sumo_binary(name):
     path = os.path.join(SUMO_HOME, "bin", name)
     return path if os.path.exists(path) else name
-
 
 def _tls_center(tls):
     nodes = {c[0].getEdge().getToNode() for c in tls.getConnections()}
@@ -54,17 +45,10 @@ def _tls_center(tls):
     ys = [n.getCoord()[1] for n in nodes]
     return sum(xs) / len(xs), sum(ys) / len(ys)
 
-
 def is_green(state):
     return ("G" in state or "g" in state) and "y" not in state.lower()
 
-
 def corridor_info(net):
-    """Her kavşak için ana yön (K1->K3 hattı) ve yan yön şeritlerini ve fazlarını bulur.
-
-    Dönen sözlük: {alias: {tls_id, main_lanes, side_lanes, main_phase, side_phase, phases}}
-    Bir şeridin yönü, geldiği yolun K1->K3 eksenine açısına göre belirlenir (|cos| >= 0.7 ise ana yön).
-    """
     import math
     inter = load_intersections()
     aliases = sorted(inter)
@@ -106,3 +90,15 @@ def corridor_info(net):
             "main_phase": main_phase, "side_phase": side_phase, "phases": phases, "greens": greens,
         }
     return info
+
+def kafka_connect(factory, what="Kafka", tries=60, delay=2.0):
+    import time
+    last = None
+    for i in range(tries):
+        try:
+            return factory()
+        except Exception as exc:
+            last = exc
+            print(f"[{what}] Kafka'ya bağlanılamadı ({exc.__class__.__name__}), {delay:.0f} sn sonra tekrar ({i + 1}/{tries})")
+            time.sleep(delay)
+    raise RuntimeError(f"Kafka'ya bağlanılamadı: {last}")

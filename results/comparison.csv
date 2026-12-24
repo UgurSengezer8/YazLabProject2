@@ -1,0 +1,2 @@
+scenario,throughput_veh_change_pct,throughput_veh_improvement_pct,avg_wait_s_change_pct,avg_wait_s_improvement_pct,avg_travel_time_s_change_pct,avg_travel_time_s_improvement_pct,avg_time_loss_s_change_pct,avg_time_loss_s_improvement_pct,avg_speed_ms_change_pct,avg_speed_ms_improvement_pct,avg_stops_change_pct,avg_stops_improvement_pct
+main_surge,10.2,10.2,4.6,-4.6,7.3,-7.3,16.7,-16.7,-8.2,-8.2,47.8,-47.8

@@ -55,6 +55,40 @@ services:
       - kafka
     restart: unless-stopped
 
+  decision-service:
+    build: ./docker/app
+    image: yazlab-app
+    container_name: decision-service
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    command: python decision/decision_service.py
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    volumes:
+      - ./:/app
+    depends_on:
+      - kafka
+    restart: unless-stopped
+
+  sumo-bridge:
+    build: ./docker/app
+    image: yazlab-app
+    container_name: sumo-bridge
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    command: >
+      sh -c "echo 'Spark ve karar servisinin hazırlanması bekleniyor (${BRIDGE_START_DELAY} sn)';
+             sleep ${BRIDGE_START_DELAY} &&
+             python bridge/sumo_bridge.py --scenario ${DEMO_SCENARIO} --seed 1 --mode adaptive"
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    volumes:
+      - ./:/app
+    depends_on:
+      - kafka
+      - spark-kpi
+      - decision-service
+
   grafana:
     image: grafana/grafana:11.4.0
     container_name: grafana

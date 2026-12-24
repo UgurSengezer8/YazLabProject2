@@ -1,4 +1,3 @@
-"""Ağdaki ışıklı kavşakları listeler ve aynı hat üzerinde peş peşe 3'lü aday grupları önerir."""
 import sys, math, itertools
 import sumolib
 

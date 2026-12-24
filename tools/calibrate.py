@@ -1,12 +1,3 @@
-"""Eşikleri normal trafikten kalibre eder.
-
-Sabit zamanlı (fixed) modda çalışmış 'normal' senaryo koşularının output/*/raw.csv dosyalarını okur,
-her kavşak için 30 sn'lik kayan ortalama kuyruk uzunluğunu hesaplar ve:
-  medium_threshold = 90. yüzdelik (normal trafiğin en yoğun %10u)
-  high_threshold   = 99. yüzdelik (normal trafikte neredeyse hiç görülmeyen seviye)
-önerir. --write ile config/control.json'a yazar.
-Kullanım: python3 tools/calibrate.py [--write]
-"""
 import csv
 import json
 import sys
@@ -14,13 +5,11 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import trafficlib as tl  # noqa: E402
-
+import trafficlib as tl
 
 def pct(vals, p):
     vals = sorted(vals)
     return vals[min(int(len(vals) * p / 100), len(vals) - 1)]
-
 
 def main():
     cfg = tl.load_control()
@@ -37,7 +26,7 @@ def main():
             w.append((t, q))
             while w and w[0][0] <= t - 30:
                 w.popleft()
-            if t >= 300:  # ısınma süresini atla
+            if t >= 300:
                 values.append(sum(x for _, x in w) / len(w))
     med, high = round(pct(values, 90), 1), round(pct(values, 99), 1)
     high = max(high, med + 1.0)
@@ -49,7 +38,6 @@ def main():
         cfg["decision"]["hysteresis"] = round(max((high - med) / 3, 0.5), 1)
         p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
         print("config/control.json güncellendi")
-
 
 if __name__ == "__main__":
     main()

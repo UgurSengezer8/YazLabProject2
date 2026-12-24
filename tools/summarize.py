@@ -1,13 +1,3 @@
-"""Deney sonuçlarını özetler: output/ altındaki her koşunun tripinfo.xml dosyasından trafik metriklerini çıkarır,
-aynı senaryo+mod için seed'lerin ortalamasını alır ve sabit zamanlıya göre yüzde değişimi hesaplar.
-
-Çıktılar:
-  results/runs.csv        her koşu için metrikler
-  results/summary.csv     senaryo x mod ortalamaları (seed'ler üzerinden)
-  results/comparison.csv  adaptive'in fixed'e göre yüzde değişimi
-  results/*.png           karşılaştırma grafikleri (matplotlib kuruluysa)
-Kullanım: python3 tools/summarize.py
-"""
 import csv
 import json
 import statistics as st
@@ -17,12 +7,11 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import trafficlib as tl  # noqa: E402
+import trafficlib as tl
 
 METRICS = ["throughput_veh", "avg_wait_s", "avg_travel_time_s", "avg_time_loss_s", "avg_speed_ms",
            "avg_stops", "e2e_latency_ms", "records_per_s", "plan_changes"]
 LOWER_IS_BETTER = {"avg_wait_s", "avg_travel_time_s", "avg_time_loss_s", "avg_stops", "e2e_latency_ms"}
-
 
 def run_metrics(run_dir):
     info = json.loads((run_dir / "run_info.json").read_text())
@@ -52,14 +41,13 @@ def run_metrics(run_dir):
         "plan_changes": changes,
     }
 
-
 def main():
     out_root = tl.ROOT / tl.load_control()["sim"]["output_dir"]
     latest = {}
     for d in sorted(out_root.iterdir()):
         if (d / "run_info.json").exists() and (d / "tripinfo.xml").exists():
             m = run_metrics(d)
-            latest[(m["scenario"], m["seed"], m["mode"])] = m  # aynı koşu tekrarlandıysa en yenisi
+            latest[(m["scenario"], m["seed"], m["mode"])] = m
     runs = sorted(latest.values(), key=lambda m: (m["scenario"], m["mode"], m["seed"]))
     res = tl.ROOT / "results"
     res.mkdir(exist_ok=True)
@@ -133,7 +121,6 @@ def main():
         fig.savefig(res / f"{k}.png", dpi=150)
         plt.close(fig)
     print("Grafikler: results/*.png")
-
 
 if __name__ == "__main__":
     main()

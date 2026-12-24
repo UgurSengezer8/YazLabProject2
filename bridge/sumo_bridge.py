@@ -1,16 +1,3 @@
-"""SUMO <-> Kafka köprüsü (sumo-bridge).
-
-- SUMO'yu TraCI ile adım adım çalıştırır.
-- Her `publish_every_s` saniyede bir, her kavşak (K1..K3) için ölçümleri `traffic.raw` topic'ine yazar.
-- adaptive modda `traffic.decision` topic'ini dinler, gelen planı traci.trafficlight.setProgram ile uygular
-  ve uygulanan her kararı `traffic.applied` topic'ine yazar (uçtan uca gecikme ölçümü için).
-- fixed modda kararlar uygulanmaz; tüm koşu boyunca "fixed" planı çalışır.
-
-Örnek:
-  python3 bridge/sumo_bridge.py --scenario main_surge --seed 1 --mode adaptive
-  python3 bridge/sumo_bridge.py --scenario normal --seed 1 --mode fixed --gui
-  python3 bridge/sumo_bridge.py --scenario normal --seed 1 --mode fixed --no-kafka   (Kafka olmadan)
-"""
 import argparse
 import csv
 import json
@@ -20,17 +7,14 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import trafficlib as tl  # noqa: E402
-import sumolib  # noqa: E402
-import traci  # noqa: E402
-
+import trafficlib as tl
+import sumolib
+import traci
 
 def now_ms():
     return int(time.time() * 1000)
 
-
 class Bus:
-    """Kafka bağlantısı. --no-kafka ile çalışırsa hiçbir şey göndermez/almaz."""
 
     def __init__(self, enabled, run_id, listen_decisions):
         self.enabled = enabled
@@ -39,15 +23,14 @@ class Bus:
         if not enabled:
             return
         from kafka import KafkaConsumer, KafkaProducer
-        self.producer = KafkaProducer(
+        self.producer = tl.kafka_connect(lambda: KafkaProducer(
             bootstrap_servers=tl.KAFKA_BOOTSTRAP, linger_ms=5,
-            value_serializer=lambda v: json.dumps(v).encode(), key_serializer=lambda k: k.encode())
+            value_serializer=lambda v: json.dumps(v).encode(), key_serializer=lambda k: k.encode()), "bridge")
         if listen_decisions:
-            self.consumer = KafkaConsumer(
+            self.consumer = tl.kafka_connect(lambda: KafkaConsumer(
                 tl.TOPIC_DECISION, bootstrap_servers=tl.KAFKA_BOOTSTRAP,
                 group_id=f"bridge-{run_id}", auto_offset_reset="latest", enable_auto_commit=True,
-                value_deserializer=lambda b: json.loads(b.decode()))
-            # Partition ataması için bir kez bekle; sonraki mesajları kaçırmayalım
+                value_deserializer=lambda b: json.loads(b.decode())), "bridge")
             deadline = time.time() + 10
             while not self.consumer.assignment() and time.time() < deadline:
                 self.consumer.poll(timeout_ms=200)
@@ -71,7 +54,6 @@ class Bus:
             if self.consumer:
                 self.consumer.close()
 
-
 def measure(lanes):
     halting = vehicles = 0
     waiting = speed_sum = occ_sum = 0.0
@@ -90,7 +72,6 @@ def measure(lanes):
         "occupancy_pct": round(occ_sum / max(len(lanes), 1), 2),
         "vehicle_count": vehicles,
     }
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -171,7 +152,6 @@ def main():
                 if alias not in ci or plan == active[alias]:
                     continue
                 tls_id = ci[alias]["tls_id"]
-                # Plan değişince faz sırası baştan başlamasın: aynı fazdan yeni sürelerle devam et
                 phase = traci.trafficlight.getPhase(tls_id)
                 traci.trafficlight.setProgram(tls_id, plan)
                 traci.trafficlight.setPhase(tls_id, phase)
@@ -202,7 +182,6 @@ def main():
                 "records_per_s": round(sent / wall, 2) if wall else None}
         (out_dir / "run_info.json").write_text(json.dumps(info, indent=2))
         print(f"[bridge] bitti: {info}")
-
 
 if __name__ == "__main__":
     main()
