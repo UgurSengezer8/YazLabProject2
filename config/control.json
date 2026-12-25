@@ -15,11 +15,11 @@
     },
     "medium": {
       "favor": 1.25,
-      "others": 0.85
+      "others": 1.0
     },
     "high": {
       "favor": 1.45,
-      "others": 0.75
+      "others": 1.0
     },
     "min_green_s": 6,
     "max_green_s": 60
@@ -36,7 +36,7 @@
       "medium": "{dir}_medium",
       "high": "{dir}_high"
     },
-    "direction_ratio": 1.3
+    "direction_ratio": 2.0
   },
   "scenarios": {
     "normal": {
