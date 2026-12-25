@@ -1,0 +1,7 @@
+scenario,mode,n,avg_queue_veh,avg_speed_kmh
+main_surge,adaptive,3,5.93,27.98
+main_surge,fixed,3,6.49,28.42
+normal,adaptive,3,1.57,36.22
+normal,fixed,3,2.12,34.24
+side_inflow,adaptive,3,2.35,34.09
+side_inflow,fixed,3,2.53,32.99
